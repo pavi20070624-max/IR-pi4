@@ -93,87 +93,40 @@ Step 6: Perform edge computing
 # Output
 * Python code:
 ```
-import Adafruit_DHT
+import RPi.GPIO as GPIO
 import time
-import urllib.request
-import urllib.parse
 
-sensor = Adafruit_DHT.DHT11
-sensor_pin = 18
+# Input and Output Specification
+IR_SENSOR = 17
+LED = 27
 
-last_temperature = None
-last_humidity = None
+GPIO.setmode(GPIO.BCM)
+GPIO.setup(IR_SENSOR, GPIO.IN)
+GPIO.setup(LED, GPIO.OUT)
 
-TEMP_THRESHOLD = 0.5
-HUMIDITY_THRESHOLD = 1.0
-
-THINGSPEAK_API_KEY = "5H7SOSASSM7C8QAX"
-THINGSPEAK_URL = "https://api.thingspeak.com/update"
-
-def update_thingspeak(temp,humidity):
-    data={
-        "api_key": THINGSPEAK_API_KEY,
-        "field1":temp,
-        "field2":humidity
-    }
-    
-    encoded_data=urllib.parse.urlencode(data).encode()
-    
-    request=urllib.request.Request(
-        THINGSPEAK_URL,
-        data=encoded_data
-    )
-    try:
-        response=urllib.request.urlopen(request,timeout=10)
-        result=response.read().decode()
-        
-        if result !="0":
-            print("Data uploaded to ThingSpeak")
-            print("Entry ID:", result)
+try:
+    while True:
+        if GPIO.input(IR_SENSOR) == GPIO.LOW:
+            print("Object Detected")
+            GPIO.output(LED, GPIO.HIGH)
         else:
-            print("ThingSpeak rejected the update")
-    except Exception as e:
-        print("cloud upload error:",e)
+            print("No Object Detected")
+            GPIO.output(LED, GPIO.LOW)
 
-while True:
-    print("DEVA")
-    try:
-        humidity, temperature = Adafruit_DHT.read(sensor,sensor_pin)
-        if humidity is not None and temperature is not None:
-            temperature=round(temperature,1)
-            humidity=round(humidity,1)
-            
-            print("Temperature:", temperature,"C")
-            print("Humidity:",humidity,"%")
-            if last_temperature is None:
-                print("First reading: Sending data")
-                update_thingspeak(temperature,humidity)
-                last_temperature=temperature
-                last_humidity=humidity
-            elif(abs(temperature-last_temperature)>=TEMP_THRESHOLD or abs(humidity - last_humidity)>=HUMIDITY_THRESHOLD):
-                print("Change detected at Edge")
-                print("Sending updated data to Cloud")
-                update_thingspeak(temperature,humidity)
-                
-                last_temperature=temperature
-                last_humidity=humidity
-            else:
-                print("No significant change")
-                print("Data filtered at Edge")
-                print("No Cloud upload")
-                
-            
-        else:
-            print("Sensor reading failed")
-    except Exception as e:
-        print("Error:",e)
-    time.sleep(20)
-``` 
+        time.sleep(1)
+
+except KeyboardInterrupt:
+    GPIO.cleanup()
+```
+
+  
+   
 * Circuit Connection:
-<img width="1248" height="832" alt="image" src="https://github.com/user-attachments/assets/a47ef694-5df6-45bb-b4f6-83e32a39e98b" />
+<img width="3119" height="4160" alt="ip4" src="https://github.com/user-attachments/assets/25bfc966-c45d-4f95-b8a6-b55416c0af19" />
+
  
 * Code Execution Output:
-<img width="1426" height="455" alt="image" src="https://github.com/user-attachments/assets/cf2241f8-bd60-49ef-a945-bb89d0ec326c" />
+<img width="1640" height="1050" alt="image" src="https://github.com/user-attachments/assets/2f046f22-45db-48d2-98ac-47a0ef2c40e2" />
  
 # Result
 The object detection system was successfully designed and implemented using an IR obstacle detection sensor and Raspberry Pi 4. The sensor detected the presence of objects based on reflected infrared radiation and generated a digital output signal. Raspberry Pi processed the sensor data locally and controlled the LED according to the object detection status.
